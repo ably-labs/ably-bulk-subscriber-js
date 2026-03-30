@@ -1,0 +1,62 @@
+# ably-bulk-subscriber
+
+A TypeScript client library for subscribing to large, dynamically managed collections of [Ably](https://ably.com/) channels.
+
+## Overview
+
+When you need to subscribe to a large number of channels whose membership changes over time, managing individual channel subscriptions and connections becomes complex. This library handles that complexity for you.
+
+A **channel group** is a named collection of channels whose membership is defined by a [LiveObjects](https://ably.com/docs/liveobjects) LiveMap on an Ably channel. The keys of the root map are the names of the channels in the group. When keys are added or removed from the map, the library automatically subscribes to or unsubscribes from the corresponding channels.
+
+Behind the scenes, the library maintains a **pool of Ably connections** and distributes channel subscriptions across them, respecting configurable limits on channels per connection and total connections. When channels are removed and connection utilisation drops, the library **rebalances** by consolidating channels onto fewer connections and closing idle ones. Channel reassignment uses Ably's channel serial mechanism so that no messages are lost during the move.
+
+The library also exposes a `channels` map that mirrors the standard ably-js API, so you can subscribe to individual channels through the same connection pool.
+
+## Installation
+
+```bash
+npm install ably-bulk-subscriber
+```
+
+## Usage
+
+```typescript
+import { BulkSubscriberClient } from 'ably-bulk-subscriber';
+
+const client = new BulkSubscriberClient({
+  key: 'your-ably-api-key',
+  // Optional pool configuration:
+  // maxChannelsPerConnection: 200,
+  // maxConnections: 100,
+  // rebalanceTriggerOccupancy: 0.4,
+  // rebalanceTargetOccupancy: 0.8,
+});
+
+// Subscribe to a channel group.
+// The group's membership is defined by the root LiveMap on the
+// channel named "english-premiership-fixtures".
+const group = client.channelGroups.get('english-premiership-fixtures');
+
+await group.subscribe((channelName, message) => {
+  console.log(`[${channelName}]`, message.name, message.data);
+});
+
+// You can also subscribe to individual channels through the pool.
+const channel = client.channels.get('some-channel');
+await channel.subscribe((message) => {
+  console.log(message.data);
+});
+
+// When done:
+await client.close();
+```
+
+## Contribute
+
+Read the [CONTRIBUTING.md](./CONTRIBUTING.md) guidelines to contribute to Ably.
+
+---
+
+## Support, feedback, and troubleshooting
+
+For help or technical support, visit Ably's [support page](https://ably.com/support) or [GitHub Issues](https://github.com/ably/ably-bulk-subscriber-js/issues) for community-reported bugs and discussions.
