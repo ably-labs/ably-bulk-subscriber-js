@@ -51,6 +51,25 @@ await channel.subscribe((message) => {
 await client.close();
 ```
 
+## Example CLI
+
+An example CLI is included that demonstrates the library with two commands: a **publisher** that manages a channel group and publishes messages, and a **subscriber** that subscribes to the group and logs received messages.
+
+The publisher creates channels, adds them to a LiveObjects LiveMap, and publishes messages with random payloads. It periodically churns channels in and out, retiring the oldest when the target count is reached. On shutdown it cleans up all map state.
+
+The subscriber uses `BulkSubscriberClient` with 20 channels per connection, logs channel additions and removals, and prints message throughput stats every 5 seconds.
+
+Both commands require the `ABLY_KEY` environment variable.
+
+```bash
+# Start a publisher with 10 channels, churning one every 5 seconds
+ABLY_KEY=your-key npm run example:publish -- \
+  --channel-group myGroup --num-channels 40 --churn-interval 2
+
+# In another terminal, subscribe to the same group
+ABLY_KEY=your-key npm run example:subscribe -- --channel-group myGroup
+```
+
 ## Contribute
 
 Read the [CONTRIBUTING.md](./CONTRIBUTING.md) guidelines to contribute to Ably.
