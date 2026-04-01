@@ -49,14 +49,13 @@ export async function groupList(opts: GroupOptions): Promise<void> {
   const channel = rest.channels.get(opts.channelGroup);
 
   const result = await channel.object.get();
-  const rootMap = result.objects[0];
 
-  if (!rootMap || !rootMap.map || Object.keys(rootMap.map.entries).length === 0) {
+  if (result === null || typeof result !== "object" || result instanceof ArrayBuffer || Buffer.isBuffer(result) || Object.keys(result).length === 0) {
     console.log(`Group "${opts.channelGroup}" is empty`);
     return;
   }
 
-  const channelNames = Object.keys(rootMap.map.entries).sort();
+  const channelNames = Object.keys(result).sort();
   console.log(`Group "${opts.channelGroup}" (${channelNames.length} channels):`);
   for (const name of channelNames) {
     console.log(`  ${name}`);
