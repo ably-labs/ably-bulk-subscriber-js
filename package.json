@@ -12,7 +12,10 @@
     "test:integration": "vitest run test/integration",
     "test:watch": "vitest",
     "example:publish": "npx ts-node examples/cli/index.ts publish",
-    "example:subscribe": "npx ts-node examples/cli/index.ts subscribe"
+    "example:subscribe": "npx ts-node examples/cli/index.ts subscribe",
+    "example:group-add": "npx ts-node examples/cli/index.ts group-add",
+    "example:group-remove": "npx ts-node examples/cli/index.ts group-remove",
+    "example:group-list": "npx ts-node examples/cli/index.ts group-list"
   },
   "dependencies": {
     "ably": "^2.17.0"

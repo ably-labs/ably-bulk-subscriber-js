@@ -1,5 +1,6 @@
 import { publish } from './publish';
 import { subscribe } from './subscribe';
+import { groupAdd, groupRemove, groupList } from './group';
 
 const usage = `
 Usage: npx ts-node examples/cli/index.ts <command> [options]
@@ -7,6 +8,9 @@ Usage: npx ts-node examples/cli/index.ts <command> [options]
 Commands:
   publish     Manage a channel group and publish messages to its channels
   subscribe   Subscribe to a channel group and log received messages
+  group-add   Add channels to a group
+  group-remove Remove channels from a group
+  group-list  List channels in a group
 
 Options:
   --channel-group <name>     Channel group name (default: bulkExample)
@@ -14,24 +18,29 @@ Options:
   --publish-rate <n>         Messages per second per channel (default: 1, publish only)
   --churn-interval <n>       Seconds between channel churn events (default: 5, publish only)
 
+  group-add / group-remove take channel names as positional arguments after the options.
+
 Environment:
   ABLY_KEY                   Ably API key (required)
 `.trim();
 
-function parseArgs(argv: string[]): Record<string, string> {
-  const args: Record<string, string> = {};
+function parseArgs(argv: string[]): { named: Record<string, string>; positional: string[] } {
+  const named: Record<string, string> = {};
+  const positional: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     if (argv[i].startsWith('--') && i + 1 < argv.length) {
       const key = argv[i].slice(2);
-      args[key] = argv[++i];
+      named[key] = argv[++i];
+    } else {
+      positional.push(argv[i]);
     }
   }
-  return args;
+  return { named, positional };
 }
 
 async function main() {
   const command = process.argv[2];
-  const args = parseArgs(process.argv.slice(3));
+  const { named: args, positional } = parseArgs(process.argv.slice(3));
 
   const ablyKey = process.env.ABLY_KEY;
   if (!ablyKey) {
@@ -40,6 +49,7 @@ async function main() {
   }
 
   const channelGroup = args['channel-group'] ?? 'bulkExample';
+  const groupOpts = { channelGroup, ablyKey };
 
   switch (command) {
     case 'publish':
@@ -57,6 +67,26 @@ async function main() {
         channelGroup,
         ablyKey,
       });
+      break;
+
+    case 'group-add':
+      if (positional.length === 0) {
+        console.error('Error: group-add requires at least one channel name');
+        process.exit(1);
+      }
+      await groupAdd(groupOpts, positional);
+      break;
+
+    case 'group-remove':
+      if (positional.length === 0) {
+        console.error('Error: group-remove requires at least one channel name');
+        process.exit(1);
+      }
+      await groupRemove(groupOpts, positional);
+      break;
+
+    case 'group-list':
+      await groupList(groupOpts);
       break;
 
     default:

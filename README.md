@@ -53,13 +53,13 @@ await client.close();
 
 ## Example CLI
 
-An example CLI is included that demonstrates the library with two commands: a **publisher** that manages a channel group and publishes messages, and a **subscriber** that subscribes to the group and logs received messages.
+An example CLI is included that demonstrates the library. All commands require the `ABLY_KEY` environment variable.
 
-The publisher creates channels, adds them to a LiveObjects LiveMap, and publishes messages with random payloads. It periodically churns channels in and out, retiring the oldest when the target count is reached. On shutdown it cleans up all map state.
+The **publisher** creates channels, adds them to a LiveObjects LiveMap, and publishes messages with random payloads. It periodically churns channels in and out, retiring the oldest when the target count is reached. On shutdown it cleans up all map state.
 
-The subscriber uses `BulkSubscriberClient` with 20 channels per connection, logs channel additions and removals, and prints message throughput stats every 5 seconds.
+The **subscriber** uses `BulkSubscriberClient` with 20 channels per connection, logs channel additions and removals, and prints message throughput stats every 5 seconds.
 
-Both commands require the `ABLY_KEY` environment variable.
+The **group management** commands let you add, remove, and list channels in a group using the Ably REST API.
 
 ```bash
 # Start a publisher with 40 channels, churning one every 5 seconds
@@ -68,6 +68,17 @@ ABLY_KEY=your-key npm run example:publish -- \
 
 # In another terminal, subscribe to the same group
 ABLY_KEY=your-key npm run example:subscribe -- --channel-group myGroup
+
+# Add channels to a group
+ABLY_KEY=your-key npm run example:group-add -- \
+  --channel-group myGroup channel-1 channel-2 channel-3
+
+# Remove channels from a group
+ABLY_KEY=your-key npm run example:group-remove -- \
+  --channel-group myGroup channel-1
+
+# List channels in a group
+ABLY_KEY=your-key npm run example:group-list -- --channel-group myGroup
 ```
 
 ## Managing Channel Groups
