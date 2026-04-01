@@ -70,6 +70,46 @@ ABLY_KEY=your-key npm run example:publish -- \
 ABLY_KEY=your-key npm run example:subscribe -- --channel-group myGroup
 ```
 
+## Managing Channel Groups
+
+A channel group's membership is defined by the keys of the root [LiveMap](https://ably.com/docs/liveobjects) on its channel. You can manage this membership using the Ably REST SDK's LiveObjects API.
+
+```typescript
+import * as Ably from 'ably';
+import { LiveObjects } from 'ably/liveobjects';
+
+const rest = new Ably.Rest({ key: 'your-ably-api-key', plugins: { LiveObjects } });
+const channel = rest.channels.get('english-premiership-fixtures');
+
+// Add a channel to the group
+await channel.object.publish({
+  path: '',
+  mapSet: { key: 'arsenal-v-chelsea', value: { string: '{}' } },
+});
+
+// Remove a channel from the group
+await channel.object.publish({
+  path: '',
+  mapRemove: { key: 'arsenal-v-chelsea' },
+});
+
+// List channels in the group
+const result = await channel.object.get();
+const rootMap = result.objects[0];
+const channelNames = Object.keys(rootMap.map.entries);
+console.log('Channels in group:', channelNames);
+```
+
+Operations can be batched atomically by passing an array:
+
+```typescript
+await channel.object.publish([
+  { path: '', mapSet: { key: 'liverpool-v-everton', value: { string: '{}' } } },
+  { path: '', mapSet: { key: 'spurs-v-west-ham', value: { string: '{}' } } },
+  { path: '', mapRemove: { key: 'arsenal-v-chelsea' } },
+]);
+```
+
 ## Contribute
 
 Read the [CONTRIBUTING.md](./CONTRIBUTING.md) guidelines to contribute to Ably.
