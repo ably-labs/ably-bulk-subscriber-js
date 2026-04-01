@@ -41,11 +41,7 @@ export class ChannelGroup {
    */
   async subscribe(listener: GroupMessageListener): Promise<void> {
     this._subscribers.add(listener);
-
-    if (!this._started) {
-      this._started = true;
-      await this._tracker.start();
-    }
+    await this._ensureStarted();
   }
 
   /**
@@ -57,9 +53,54 @@ export class ChannelGroup {
 
   /**
    * Get the current set of channel names in this group.
+   * Starts tracking group membership if not already started.
    */
-  get channels(): ReadonlySet<string> {
+  async channels(): Promise<ReadonlySet<string>> {
+    await this._ensureStarted();
     return this._tracker.channelNames;
+  }
+
+  private async _ensureStarted(): Promise<void> {
+    if (!this._started) {
+      this._started = true;
+      await this._tracker.start();
+    }
+  }
+
+  /**
+   * Add one or more channels to the group's LiveMap.
+   * Requires OBJECT_PUBLISH capability on the group channel.
+   */
+  async addChannels(...channelNames: string[]): Promise<void> {
+    await this._ensureStarted();
+
+    const ops = channelNames.map((name) => ({
+      path: '',
+      mapSet: { key: name, value: { string: '{}' } },
+    }));
+
+    await this._tracker.channel!.object.publish(ops);
+    this._logger.info(
+      `ChannelGroup[${this.name}]: added ${channelNames.length} channel(s)`,
+    );
+  }
+
+  /**
+   * Remove one or more channels from the group's LiveMap.
+   * Requires OBJECT_PUBLISH capability on the group channel.
+   */
+  async removeChannels(...channelNames: string[]): Promise<void> {
+    await this._ensureStarted();
+
+    const ops = channelNames.map((name) => ({
+      path: '',
+      mapRemove: { key: name },
+    }));
+
+    await this._tracker.channel!.object.publish(ops);
+    this._logger.info(
+      `ChannelGroup[${this.name}]: removed ${channelNames.length} channel(s)`,
+    );
   }
 
   /**
