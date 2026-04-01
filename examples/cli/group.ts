@@ -1,4 +1,4 @@
-import * as Ably from "ably";
+import { BulkSubscriberClient } from "../../src";
 import { LiveObjects } from "ably/liveobjects";
 
 interface GroupOptions {
@@ -6,59 +6,64 @@ interface GroupOptions {
   ablyKey: string;
 }
 
+function createClient(ablyKey: string): BulkSubscriberClient {
+  return new BulkSubscriberClient({
+    key: ablyKey,
+    plugins: { LiveObjects },
+  });
+}
+
 export async function groupAdd(
   opts: GroupOptions,
   channels: string[],
 ): Promise<void> {
-  const rest = new Ably.Rest({ key: opts.ablyKey, plugins: { LiveObjects } });
-  const channel = rest.channels.get(opts.channelGroup);
+  const client = createClient(opts.ablyKey);
+  await client.connection.once("connected");
 
-  const ops = channels.map((name) => ({
-    path: "",
-    mapSet: { key: name, value: { string: "{}" } },
-  }));
+  const group = client.channelGroups.get(opts.channelGroup);
+  await group.addChannels(...channels);
 
-  await channel.object.publish(ops);
   console.log(`Added ${channels.length} channel(s) to group "${opts.channelGroup}"`);
   for (const name of channels) {
     console.log(`  + ${name}`);
   }
+
+  await client.close();
 }
 
 export async function groupRemove(
   opts: GroupOptions,
   channels: string[],
 ): Promise<void> {
-  const rest = new Ably.Rest({ key: opts.ablyKey, plugins: { LiveObjects } });
-  const channel = rest.channels.get(opts.channelGroup);
+  const client = createClient(opts.ablyKey);
+  await client.connection.once("connected");
 
-  const ops = channels.map((name) => ({
-    path: "",
-    mapRemove: { key: name },
-  }));
+  const group = client.channelGroups.get(opts.channelGroup);
+  await group.removeChannels(...channels);
 
-  await channel.object.publish(ops);
   console.log(`Removed ${channels.length} channel(s) from group "${opts.channelGroup}"`);
   for (const name of channels) {
     console.log(`  - ${name}`);
   }
+
+  await client.close();
 }
 
 export async function groupList(opts: GroupOptions): Promise<void> {
-  const rest = new Ably.Rest({ key: opts.ablyKey, plugins: { LiveObjects } });
-  const channel = rest.channels.get(opts.channelGroup);
+  const client = createClient(opts.ablyKey);
+  await client.connection.once("connected");
 
-  const result = await channel.object.get();
-  const rootMap = result.objects[0];
+  const group = client.channelGroups.get(opts.channelGroup);
+  const channelNames = [...await group.channels()].sort();
 
-  if (!rootMap || !rootMap.map || Object.keys(rootMap.map.entries).length === 0) {
+  if (channelNames.length === 0) {
     console.log(`Group "${opts.channelGroup}" is empty`);
-    return;
+  } else {
+    console.log(`Group "${opts.channelGroup}" (${channelNames.length} channels):`);
+    for (const name of channelNames) {
+      console.log(`  ${name}`);
+    }
   }
 
-  const channelNames = Object.keys(rootMap.map.entries).sort();
-  console.log(`Group "${opts.channelGroup}" (${channelNames.length} channels):`);
-  for (const name of channelNames) {
-    console.log(`  ${name}`);
-  }
+  await client.close();
 }

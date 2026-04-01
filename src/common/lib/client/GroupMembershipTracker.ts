@@ -34,13 +34,17 @@ export class GroupMembershipTracker {
     return this._currentKeys;
   }
 
+  get channel(): Ably.RealtimeChannel | null {
+    return this._channel;
+  }
+
   /**
    * Start tracking group membership. Gets the root LiveMap, reads initial keys,
    * and subscribes to changes.
    */
   async start(): Promise<void> {
     this._channel = this._defaultClient.channels.get(this._groupName, {
-      modes: ['OBJECT_SUBSCRIBE'],
+      modes: ['OBJECT_SUBSCRIBE', 'OBJECT_PUBLISH'],
     } as any);
 
     // Get the root PathObject (a LiveMap whose keys are channel names)

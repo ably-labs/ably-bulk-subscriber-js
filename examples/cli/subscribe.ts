@@ -37,8 +37,8 @@ export async function subscribe(opts: SubscribeOptions): Promise<void> {
   // We observe these by polling the group's channel set
   let lastChannels = new Set<string>();
 
-  const membershipTimer = setInterval(() => {
-    const current = group.channels;
+  const membershipTimer = setInterval(async () => {
+    const current = await group.channels();
 
     for (const ch of current) {
       if (!lastChannels.has(ch)) {

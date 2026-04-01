@@ -59,7 +59,7 @@ The **publisher** creates channels, adds them to a LiveObjects LiveMap, and publ
 
 The **subscriber** uses `BulkSubscriberClient` with 20 channels per connection, logs channel additions and removals, and prints message throughput stats every 5 seconds.
 
-The **group management** commands let you add, remove, and list channels in a group using the Ably REST API.
+The **group management** commands let you add, remove, and list channels in a group.
 
 ```bash
 # Start a publisher with 40 channels, churning one every 5 seconds
@@ -83,42 +83,30 @@ ABLY_KEY=your-key npm run example:group-list -- --channel-group myGroup
 
 ## Managing Channel Groups
 
-A channel group's membership is defined by the keys of the root [LiveMap](https://ably.com/docs/liveobjects) on its channel. You can manage this membership using the Ably REST SDK's LiveObjects API.
+A channel group's membership is defined by the keys of the root [LiveMap](https://ably.com/docs/liveobjects) on its channel. You can manage this membership using the `addChannels` and `removeChannels` methods on a `ChannelGroup` instance. These require `OBJECT_PUBLISH` capability on the group channel.
 
 ```typescript
-import * as Ably from 'ably';
+import { BulkSubscriberClient } from 'ably-bulk-subscriber';
 import { LiveObjects } from 'ably/liveobjects';
 
-const rest = new Ably.Rest({ key: 'your-ably-api-key', plugins: { LiveObjects } });
-const channel = rest.channels.get('english-premiership-fixtures');
-
-// Add a channel to the group
-await channel.object.publish({
-  path: '',
-  mapSet: { key: 'arsenal-v-chelsea', value: { string: '{}' } },
+const client = new BulkSubscriberClient({
+  key: 'your-ably-api-key',
+  plugins: { LiveObjects },
 });
+
+const group = client.channelGroups.get('english-premiership-fixtures');
+
+// Add channels to the group
+await group.addChannels('arsenal-v-chelsea', 'liverpool-v-everton');
 
 // Remove a channel from the group
-await channel.object.publish({
-  path: '',
-  mapRemove: { key: 'arsenal-v-chelsea' },
-});
+await group.removeChannels('arsenal-v-chelsea');
 
 // List channels in the group
-const result = await channel.object.get();
-const rootMap = result.objects[0];
-const channelNames = Object.keys(rootMap.map.entries);
-console.log('Channels in group:', channelNames);
-```
+const channels = await group.channels();
+console.log('Channels in group:', [...channels]);
 
-Operations can be batched atomically by passing an array:
-
-```typescript
-await channel.object.publish([
-  { path: '', mapSet: { key: 'liverpool-v-everton', value: { string: '{}' } } },
-  { path: '', mapSet: { key: 'spurs-v-west-ham', value: { string: '{}' } } },
-  { path: '', mapRemove: { key: 'arsenal-v-chelsea' } },
-]);
+await client.close();
 ```
 
 ## Contribute
