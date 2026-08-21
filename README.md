@@ -15,7 +15,7 @@ The library also exposes a `channels` map that mirrors the standard ably-js API,
 ## Installation
 
 ```bash
-npm install ably-bulk-subscriber
+npm install @ably/ably-bulk-subscriber
 ```
 
 ## Usage
