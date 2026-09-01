@@ -45,6 +45,20 @@ export class BulkSubscriberClient {
   }
 
   /**
+   * The number of connections currently in the pool.
+   */
+  get connectionCount(): number {
+    return this._pool.connectionCount;
+  }
+
+  /**
+   * The total number of channels subscribed across all connections.
+   */
+  get totalChannels(): number {
+    return this._pool.totalChannels;
+  }
+
+  /**
    * Close the bulk subscriber client. Releases all channel groups,
    * closes all pool connections, and closes the default client.
    */
