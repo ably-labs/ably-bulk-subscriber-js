@@ -42,13 +42,13 @@ export async function subscribe(opts: SubscribeOptions): Promise<void> {
 
     for (const ch of current) {
       if (!lastChannels.has(ch)) {
-        console.log(`Channel added: ${ch}`);
+        console.log(`Channel added: ${ch} (total: ${current.size})`);
       }
     }
 
     for (const ch of lastChannels) {
       if (!current.has(ch)) {
-        console.log(`Channel removed: ${ch}`);
+        console.log(`Channel removed: ${ch} (total: ${current.size})`);
       }
     }
 
@@ -56,13 +56,15 @@ export async function subscribe(opts: SubscribeOptions): Promise<void> {
   }, 500);
 
   // Periodic stats logging
+  const statsIntervalSecs = 5;
   const statsTimer = setInterval(() => {
+    const rate = (messageCount / statsIntervalSecs).toFixed(1);
     console.log(
-      `[stats] ${messageCount} messages received across ${channelsWithMessages.size} channels in last 5s`,
+      `[stats] ${messageCount} msgs in ${statsIntervalSecs}s (${rate} msg/s) across ${channelsWithMessages.size} channels | ${client.totalChannels} channels on ${client.connectionCount} connections`,
     );
     messageCount = 0;
     channelsWithMessages.clear();
-  }, 5000);
+  }, statsIntervalSecs * 1000);
 
   // Graceful shutdown on Ctrl-C
   const shutdown = async () => {

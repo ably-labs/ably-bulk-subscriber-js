@@ -72,6 +72,7 @@ export async function publish(opts: PublishOptions): Promise<void> {
 
   // --- Message publishing ---
 
+  let publishCount = 0;
   const publishIntervalMs = 1000 / publishRate;
 
   const publishTimer = setInterval(async () => {
@@ -80,11 +81,23 @@ export async function publish(opts: PublishOptions): Promise<void> {
       try {
         const channel = rest.channels.get(channelName);
         await channel.publish("message", payload);
+        publishCount++;
       } catch (err) {
         console.error(`Error publishing to ${channelName}:`, err);
       }
     }
   }, publishIntervalMs);
+
+  // --- Periodic stats logging ---
+
+  const statsIntervalSecs = 5;
+  const statsTimer = setInterval(() => {
+    const rate = (publishCount / statsIntervalSecs).toFixed(1);
+    console.log(
+      `[stats] ${publishCount} msgs published in ${statsIntervalSecs}s (${rate} msg/s) across ${activeChannels.length} channels`,
+    );
+    publishCount = 0;
+  }, statsIntervalSecs * 1000);
 
   // --- Graceful shutdown on Ctrl-C ---
 
@@ -92,6 +105,7 @@ export async function publish(opts: PublishOptions): Promise<void> {
     console.log("\nShutting down...");
     clearInterval(churnTimer);
     clearInterval(publishTimer);
+    clearInterval(statsTimer);
 
     // Remove all channels from the group map (including any leaked from prior runs)
     const removes = [...root.keys()].map((key) =>
